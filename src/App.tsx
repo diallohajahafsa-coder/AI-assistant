@@ -17,6 +17,7 @@ import BudgetView from "./components/BudgetView";
 import PackingView from "./components/PackingView";
 import PreferenceCard from "./components/PreferenceCard";
 import { ChatMessage, Itinerary, Budget, PackingChecklist, TravelPreferences } from "./types";
+import { generateClientOfflinePlan } from "./utils/offlinePlanner";
 
 export default function App() {
   // Try loading initial states from localStorage for durable user persistence
@@ -139,6 +140,7 @@ Let's start. Where are we heading? Tell me details like travel season, travel pa
     const updatedMessages = [...messages, userMsg];
     setMessages(updatedMessages);
 
+    let data;
     try {
       // Proxy request to Express server-side Gemini client
       const response = await fetch("/api/chat", {
@@ -152,58 +154,47 @@ Let's start. Where are we heading? Tell me details like travel season, travel pa
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || "Failed to parse travel assistant reply.");
+        throw new Error("Server API unavailable");
       }
 
-      const data = await response.json();
-
-      const assistantMsg: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: "assistant",
-        content: data.message,
-        timestamp: new Date().toISOString(),
-        itinerary: data.itinerary || itinerary,
-        budget: data.budget || budget,
-        packingList: data.packingList || packingList,
-        preferences: data.preferences || preferences
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
-
-      // Smart tab transition based on updated resources
-      if (data.itinerary) {
-        setItinerary(data.itinerary);
-        setActiveTab("itinerary");
-      }
-      if (data.budget) {
-        setBudget(data.budget);
-        // If they ask for budget specifically or itinerary is empty, switch tab
-        if (!data.itinerary) setActiveTab("budget");
-      }
-      if (data.packingList) {
-        setPackingList(data.packingList);
-        if (!data.itinerary && !data.budget) setActiveTab("packing");
-      }
-      if (data.preferences) {
-        setPreferences(data.preferences);
-      }
-
+      data = await response.json();
     } catch (err: any) {
-      console.error(err);
-      setErrorText(err.message || "An error occurred while building the schedule.");
-      
-      // Inject error warning message to feed
-      const systemWarn: ChatMessage = {
-        id: `warn-${Date.now()}`,
-        role: "assistant",
-        content: `⚠️ Note: ${err.message || "An unexpected issue occurred."}\n\nPlease check your server credentials or make sure your internet is working properly.`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages((prev) => [...prev, systemWarn]);
-    } finally {
-      setIsLoading(false);
+      console.warn("Express backend API unavailable. Engaging browser-side offline planner engine...", err);
+      data = generateClientOfflinePlan(text);
     }
+
+    const assistantMsg: ChatMessage = {
+      id: `assistant-${Date.now()}`,
+      role: "assistant",
+      content: data.message,
+      timestamp: new Date().toISOString(),
+      itinerary: data.itinerary || itinerary,
+      budget: data.budget || budget,
+      packingList: data.packingList || packingList,
+      preferences: data.preferences || preferences
+    };
+
+    setMessages((prev) => [...prev, assistantMsg]);
+
+    // Smart tab transition based on updated resources
+    if (data.itinerary) {
+      setItinerary(data.itinerary);
+      setActiveTab("itinerary");
+    }
+    if (data.budget) {
+      setBudget(data.budget);
+      // If they ask for budget specifically or itinerary is empty, switch tab
+      if (!data.itinerary) setActiveTab("budget");
+    }
+    if (data.packingList) {
+      setPackingList(data.packingList);
+      if (!data.itinerary && !data.budget) setActiveTab("packing");
+    }
+    if (data.preferences) {
+      setPreferences(data.preferences);
+    }
+
+    setIsLoading(false);
   };
 
   // Toggle activity favorites

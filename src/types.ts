@@ -8,7 +8,7 @@ export interface Activity {
   neighborhood: string;
   cost: number;
   type: "Sightseeing" | "Food" | "Relaxation" | "Adventure" | "Transport" | "Entertainment";
-  coordinates: {
+  coordinates?: {
     lat: number; // custom mapping offset from destination center, e.g. between -0.05 and +0.05
     lng: number;
   };
