@@ -1,0 +1,6 @@
+{
+  "name": "Dynamic Travel Planner",
+  "description": "An AI-powered travel assistant that creates hyper-personalized, day-by-day itineraries with smart budget estimates and climate-aware packing checklists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
